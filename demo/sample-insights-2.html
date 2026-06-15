@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Claude Code Insights</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: #f8fafc; color: #334155; line-height: 1.65; padding: 48px 24px; }
+    .container { max-width: 800px; margin: 0 auto; }
+    h1 { font-size: 32px; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
+    h2 { font-size: 20px; font-weight: 600; color: #0f172a; margin-top: 48px; margin-bottom: 16px; }
+    .subtitle { color: #64748b; font-size: 15px; margin-bottom: 32px; }
+    .nav-toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 32px 0; padding: 16px; background: white; border-radius: 8px; border: 1px solid #e2e8f0; }
+    .nav-toc a { font-size: 12px; color: #64748b; text-decoration: none; padding: 6px 12px; border-radius: 6px; background: #f1f5f9; transition: all 0.15s; }
+    .nav-toc a:hover { background: #e2e8f0; color: #334155; }
+    .stats-row { display: flex; gap: 24px; margin-bottom: 40px; padding: 20px 0; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+    .stat { text-align: center; }
+    .stat-value { font-size: 24px; font-weight: 700; color: #0f172a; }
+    .stat-label { font-size: 11px; color: #64748b; text-transform: uppercase; }
+    .at-a-glance { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border: 1px solid #f59e0b; border-radius: 12px; padding: 20px 24px; margin-bottom: 32px; }
+    .glance-title { font-size: 16px; font-weight: 700; color: #92400e; margin-bottom: 16px; }
+    .glance-sections { display: flex; flex-direction: column; gap: 12px; }
+    .glance-section { font-size: 14px; color: #78350f; line-height: 1.6; }
+    .glance-section strong { color: #92400e; }
+    .see-more { color: #b45309; text-decoration: none; font-size: 13px; white-space: nowrap; }
+    .see-more:hover { text-decoration: underline; }
+    .project-areas { display: flex; flex-direction: column; gap: 12px; margin-bottom: 32px; }
+    .project-area { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; }
+    .area-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .area-name { font-weight: 600; font-size: 15px; color: #0f172a; }
+    .area-count { font-size: 12px; color: #64748b; background: #f1f5f9; padding: 2px 8px; border-radius: 4px; }
+    .area-desc { font-size: 14px; color: #475569; line-height: 1.5; }
+    .narrative { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin-bottom: 24px; }
+    .narrative p { margin-bottom: 12px; font-size: 14px; color: #475569; line-height: 1.7; }
+    .key-insight { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px 16px; margin-top: 12px; font-size: 14px; color: #166534; }
+    .section-intro { font-size: 14px; color: #64748b; margin-bottom: 16px; }
+    .big-wins { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+    .big-win { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 16px; }
+    .big-win-title { font-weight: 600; font-size: 15px; color: #166534; margin-bottom: 8px; }
+    .big-win-desc { font-size: 14px; color: #15803d; line-height: 1.5; }
+    .friction-categories { display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px; }
+    .friction-category { background: #fef2f2; border: 1px solid #fca5a5; border-radius: 8px; padding: 16px; }
+    .friction-title { font-weight: 600; font-size: 15px; color: #991b1b; margin-bottom: 6px; }
+    .friction-desc { font-size: 13px; color: #7f1d1d; margin-bottom: 10px; }
+    .friction-examples { margin: 0 0 0 20px; font-size: 13px; color: #334155; }
+    .friction-examples li { margin-bottom: 4px; }
+    .claude-md-section { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 16px; margin-bottom: 20px; }
+    .claude-md-section h3 { font-size: 14px; font-weight: 600; color: #1e40af; margin: 0 0 12px 0; }
+    .claude-md-actions { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #dbeafe; }
+    .copy-all-btn { background: #2563eb; color: white; border: none; border-radius: 4px; padding: 6px 12px; font-size: 12px; cursor: pointer; font-weight: 500; transition: all 0.2s; }
+    .copy-all-btn:hover { background: #1d4ed8; }
+    .copy-all-btn.copied { background: #16a34a; }
+    .claude-md-item { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; padding: 10px 0; border-bottom: 1px solid #dbeafe; }
+    .claude-md-item:last-child { border-bottom: none; }
+    .cmd-checkbox { margin-top: 2px; }
+    .cmd-code { background: white; padding: 8px 12px; border-radius: 4px; font-size: 12px; color: #1e40af; border: 1px solid #bfdbfe; font-family: monospace; display: block; white-space: pre-wrap; word-break: break-word; flex: 1; }
+    .cmd-why { font-size: 12px; color: #64748b; width: 100%; padding-left: 24px; margin-top: 4px; }
+    .features-section, .patterns-section { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+    .feature-card { background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 16px; }
+    .pattern-card { background: #f0f9ff; border: 1px solid #7dd3fc; border-radius: 8px; padding: 16px; }
+    .feature-title, .pattern-title { font-weight: 600; font-size: 15px; color: #0f172a; margin-bottom: 6px; }
+    .feature-oneliner { font-size: 14px; color: #475569; margin-bottom: 8px; }
+    .pattern-summary { font-size: 14px; color: #475569; margin-bottom: 8px; }
+    .feature-why, .pattern-detail { font-size: 13px; color: #334155; line-height: 1.5; }
+    .feature-examples { margin-top: 12px; }
+    .feature-example { padding: 8px 0; border-top: 1px solid #d1fae5; }
+    .feature-example:first-child { border-top: none; }
+    .example-desc { font-size: 13px; color: #334155; margin-bottom: 6px; }
+    .example-code-row { display: flex; align-items: flex-start; gap: 8px; }
+    .example-code { flex: 1; background: #f1f5f9; padding: 8px 12px; border-radius: 4px; font-family: monospace; font-size: 12px; color: #334155; overflow-x: auto; white-space: pre-wrap; }
+    .copyable-prompt-section { margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0; }
+    .copyable-prompt-row { display: flex; align-items: flex-start; gap: 8px; }
+    .copyable-prompt { flex: 1; background: #f8fafc; padding: 10px 12px; border-radius: 4px; font-family: monospace; font-size: 12px; color: #334155; border: 1px solid #e2e8f0; white-space: pre-wrap; line-height: 1.5; }
+    .feature-code { background: #f8fafc; padding: 12px; border-radius: 6px; margin-top: 12px; border: 1px solid #e2e8f0; display: flex; align-items: flex-start; gap: 8px; }
+    .feature-code code { flex: 1; font-family: monospace; font-size: 12px; color: #334155; white-space: pre-wrap; }
+    .pattern-prompt { background: #f8fafc; padding: 12px; border-radius: 6px; margin-top: 12px; border: 1px solid #e2e8f0; }
+    .pattern-prompt code { font-family: monospace; font-size: 12px; color: #334155; display: block; white-space: pre-wrap; margin-bottom: 8px; }
+    .prompt-label { font-size: 11px; font-weight: 600; text-transform: uppercase; color: #64748b; margin-bottom: 6px; }
+    .copy-btn { background: #e2e8f0; border: none; border-radius: 4px; padding: 4px 8px; font-size: 11px; cursor: pointer; color: #475569; flex-shrink: 0; }
+    .copy-btn:hover { background: #cbd5e1; }
+    .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 24px 0; }
+    .chart-card { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; }
+    .chart-title { font-size: 12px; font-weight: 600; color: #64748b; text-transform: uppercase; margin-bottom: 12px; }
+    .bar-row { display: flex; align-items: center; margin-bottom: 6px; }
+    .bar-label { width: 100px; font-size: 11px; color: #475569; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-track { flex: 1; height: 6px; background: #f1f5f9; border-radius: 3px; margin: 0 8px; }
+    .bar-fill { height: 100%; border-radius: 3px; }
+    .bar-value { width: 28px; font-size: 11px; font-weight: 500; color: #64748b; text-align: right; }
+    .empty { color: #94a3b8; font-size: 13px; }
+    .horizon-section { display: flex; flex-direction: column; gap: 16px; }
+    .horizon-card { background: linear-gradient(135deg, #faf5ff 0%, #f5f3ff 100%); border: 1px solid #c4b5fd; border-radius: 8px; padding: 16px; }
+    .horizon-title { font-weight: 600; font-size: 15px; color: #5b21b6; margin-bottom: 8px; }
+    .horizon-possible { font-size: 14px; color: #334155; margin-bottom: 10px; line-height: 1.5; }
+    .horizon-tip { font-size: 13px; color: #6b21a8; background: rgba(255,255,255,0.6); padding: 8px 12px; border-radius: 4px; }
+    .feedback-header { margin-top: 48px; color: #64748b; font-size: 16px; }
+    .feedback-intro { font-size: 13px; color: #94a3b8; margin-bottom: 16px; }
+    .feedback-section { margin-top: 16px; }
+    .feedback-section h3 { font-size: 14px; font-weight: 600; color: #475569; margin-bottom: 12px; }
+    .feedback-card { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+    .feedback-card.team-card { background: #eff6ff; border-color: #bfdbfe; }
+    .feedback-card.model-card { background: #faf5ff; border-color: #e9d5ff; }
+    .feedback-title { font-weight: 600; font-size: 14px; color: #0f172a; margin-bottom: 6px; }
+    .feedback-detail { font-size: 13px; color: #475569; line-height: 1.5; }
+    .feedback-evidence { font-size: 12px; color: #64748b; margin-top: 8px; }
+    .fun-ending { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border: 1px solid #fbbf24; border-radius: 12px; padding: 24px; margin-top: 40px; text-align: center; }
+    .fun-headline { font-size: 18px; font-weight: 600; color: #78350f; margin-bottom: 8px; }
+    .fun-detail { font-size: 14px; color: #92400e; }
+    .collapsible-section { margin-top: 16px; }
+    .collapsible-header { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 12px 0; border-bottom: 1px solid #e2e8f0; }
+    .collapsible-header h3 { margin: 0; font-size: 14px; font-weight: 600; color: #475569; }
+    .collapsible-arrow { font-size: 12px; color: #94a3b8; transition: transform 0.2s; }
+    .collapsible-content { display: none; padding-top: 16px; }
+    .collapsible-content.open { display: block; }
+    .collapsible-header.open .collapsible-arrow { transform: rotate(90deg); }
+    @media (max-width: 640px) { .charts-row { grid-template-columns: 1fr; } .stats-row { justify-content: center; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Claude Code Insights</h1>
+    <p class="subtitle">307 messages across 6 sessions (1,099 total) | 2026-05-13 to 2026-06-11</p>
+
+    
+    <div class="at-a-glance">
+      <div class="glance-title">At a Glance</div>
+      <div class="glance-sections">
+        <div class="glance-section"><strong>What's working:</strong> You operate with a strong sense of ownership and skepticism that pays off—whether validating a summary service end-to-end against live conversations or refusing ballpark figures until a missed attachments bucket surfaced. You hold work to a high bar, validating your intent classification system against real data and full test suites before porting it for UAT, which is exactly the rigor that produces trustworthy results. <a href="#section-wins" class="see-more">Impressive Things You Did →</a></div>
+        <div class="glance-section"><strong>What's hindering you:</strong> On Claude&apos;s side, it sometimes took premature or irreversible actions—pushing branches and running destructive commands before you&apos;d approved—and occasionally misread the scope of your requests, assuming a broader target than you intended. On your side, a few sessions broke entirely on output token limits, which could have been avoided by chunking large requests; clarifying the exact branch, source, or data boundary in your opening message would also head off correction cycles. <a href="#section-friction" class="see-more">Where Things Go Wrong →</a></div>
+        <div class="glance-section"><strong>Quick wins to try:</strong> Try MCP servers to connect Claude directly to your databases—this would streamline your data-volume audits and schema investigations without manual query relays. Hooks are also worth setting up to enforce git guardrails (like blocking auto-push or confirming destructive commands) automatically, so you stop relying on catching missteps after they happen. <a href="#section-features" class="see-more">Features to Try →</a></div>
+        <div class="glance-section"><strong>Ambitious workflows:</strong> As models improve, you&apos;ll be able to hand off full deployment-verification playbooks where a diagnostic agent validates UAT releases against live telemetry and presents a fix-or-rollback plan that only executes after your approval. Similarly, expect test-driven classification pipelines that iterate until your full regression suite is green and port cleanly across branches—and long-running sessions that manage their own output budget, chunking and checkpointing so overnight data audits survive interruptions instead of dying on token limits. <a href="#section-horizon" class="see-more">On the Horizon →</a></div>
+      </div>
+    </div>
+    
+
+    <nav class="nav-toc">
+      <a href="#section-work">What You Work On</a>
+      <a href="#section-usage">How You Use CC</a>
+      <a href="#section-wins">Impressive Things</a>
+      <a href="#section-friction">Where Things Go Wrong</a>
+      <a href="#section-features">Features to Try</a>
+      <a href="#section-patterns">New Usage Patterns</a>
+      <a href="#section-horizon">On the Horizon</a>
+      <a href="#section-feedback">Team Feedback</a>
+    </nav>
+
+    <div class="stats-row">
+      <div class="stat"><div class="stat-value">307</div><div class="stat-label">Messages</div></div>
+      <div class="stat"><div class="stat-value">+4,696/-178</div><div class="stat-label">Lines</div></div>
+      <div class="stat"><div class="stat-value">44</div><div class="stat-label">Files</div></div>
+      <div class="stat"><div class="stat-value">5</div><div class="stat-label">Days</div></div>
+      <div class="stat"><div class="stat-value">61.4</div><div class="stat-label">Msgs/Day</div></div>
+    </div>
+
+    
+    <h2 id="section-work">What You Work On</h2>
+    <div class="project-areas">
+      
+        <div class="project-area">
+          <div class="area-header">
+            <span class="area-name">Bot Conversation Summary Service</span>
+            <span class="area-count">~1 sessions</span>
+          </div>
+          <div class="area-desc">Built and validated a bot-summary service that consumes handover events and generates per-cycle conversation summaries via an LLM. Work included fixing keying and replica-lag race conditions, auditing summary completeness across live conversations, and documenting the API endpoints and polling contracts for downstream consumers.</div>
+        </div>
+      
+        <div class="project-area">
+          <div class="area-header">
+            <span class="area-name">Ledger Classification System Development</span>
+            <span class="area-count">~2 sessions</span>
+          </div>
+          <div class="area-desc">Built an 8-intent ledger classification system that was implemented, tested, and cleaned of test code before porting to two branches for UAT. The work passed 68 ledger and 105 regression tests, and included investigation into whether bot messages alone could delimit handover segments, validated against production data.</div>
+        </div>
+      
+        <div class="project-area">
+          <div class="area-header">
+            <span class="area-name">Data Migration Analysis &amp; Investigation</span>
+            <span class="area-count">~1 sessions</span>
+          </div>
+          <div class="area-desc">Investigated migration tickets and computed precise total data volumes including attachments. Claude delivered exact figures (earliest ticket ID 6, ~2.93 TiB attachments bucket, ~6.9M freshworks v3 objects) after the user pushed past initial ballpark estimates for end-to-end accuracy.</div>
+        </div>
+      
+        <div class="project-area">
+          <div class="area-header">
+            <span class="area-name">Git Branch &amp; Liquibase Changelog Management</span>
+            <span class="area-count">~2 sessions</span>
+          </div>
+          <div class="area-desc">Set up archival branches and created Liquibase changelogs with correct branching. Claude encountered friction by overstepping with unauthorized pushes and worktree removal, then corrected course by deleting and recreating branches as requested, achieving most goals despite a permission system outage.</div>
+        </div>
+      
+    </div>
+    
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">What You Wanted</div>
+        <div class="bar-row">
+        <div class="bar-label">Explanation</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#2563eb"></div></div>
+        <div class="bar-value">4</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Data Analysis</div>
+        <div class="bar-track"><div class="bar-fill" style="width:50%;background:#2563eb"></div></div>
+        <div class="bar-value">2</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Debugging</div>
+        <div class="bar-track"><div class="bar-fill" style="width:25%;background:#2563eb"></div></div>
+        <div class="bar-value">1</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Code Execution</div>
+        <div class="bar-track"><div class="bar-fill" style="width:25%;background:#2563eb"></div></div>
+        <div class="bar-value">1</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Documentation</div>
+        <div class="bar-track"><div class="bar-fill" style="width:25%;background:#2563eb"></div></div>
+        <div class="bar-value">1</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Security Cleanup</div>
+        <div class="bar-track"><div class="bar-fill" style="width:25%;background:#2563eb"></div></div>
+        <div class="bar-value">1</div>
+      </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Top Tools Used</div>
+        <div class="bar-row">
+        <div class="bar-label">Bash</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#0891b2"></div></div>
+        <div class="bar-value">654</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Edit</div>
+        <div class="bar-track"><div class="bar-fill" style="width:20.489296636085626%;background:#0891b2"></div></div>
+        <div class="bar-value">134</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Read</div>
+        <div class="bar-track"><div class="bar-fill" style="width:13.149847094801222%;background:#0891b2"></div></div>
+        <div class="bar-value">86</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">TaskUpdate</div>
+        <div class="bar-track"><div class="bar-fill" style="width:5.657492354740061%;background:#0891b2"></div></div>
+        <div class="bar-value">37</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">ScheduleWakeup</div>
+        <div class="bar-track"><div class="bar-fill" style="width:4.434250764525994%;background:#0891b2"></div></div>
+        <div class="bar-value">29</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Write</div>
+        <div class="bar-track"><div class="bar-fill" style="width:4.281345565749235%;background:#0891b2"></div></div>
+        <div class="bar-value">28</div>
+      </div>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Languages</div>
+        <div class="bar-row">
+        <div class="bar-label">Python</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#10b981"></div></div>
+        <div class="bar-value">120</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Markdown</div>
+        <div class="bar-track"><div class="bar-fill" style="width:42.5%;background:#10b981"></div></div>
+        <div class="bar-value">51</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Java</div>
+        <div class="bar-track"><div class="bar-fill" style="width:29.166666666666668%;background:#10b981"></div></div>
+        <div class="bar-value">35</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">JSON</div>
+        <div class="bar-track"><div class="bar-fill" style="width:4.166666666666666%;background:#10b981"></div></div>
+        <div class="bar-value">5</div>
+      </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Session Types</div>
+        <div class="bar-row">
+        <div class="bar-label">Multi Task</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#8b5cf6"></div></div>
+        <div class="bar-value">2</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Iterative Refinement</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#8b5cf6"></div></div>
+        <div class="bar-value">2</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Exploration</div>
+        <div class="bar-track"><div class="bar-fill" style="width:50%;background:#8b5cf6"></div></div>
+        <div class="bar-value">1</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Single Task</div>
+        <div class="bar-track"><div class="bar-fill" style="width:50%;background:#8b5cf6"></div></div>
+        <div class="bar-value">1</div>
+      </div>
+      </div>
+    </div>
+
+    
+    <h2 id="section-usage">How You Use Claude Code</h2>
+    <div class="narrative">
+      <p>You operate in high-stakes, UAT-adjacent territory and treat Claude as a capable but accountable operator that needs supervision at critical moments. Your sessions revolve around real infrastructure work — building an 8-intent ledger classification system tested against real UCCs, validating summary pipelines against live data, computing exact data volumes for migrations. Notably, the work is <strong>Bash-dominated</strong> (654 calls, dwarfing everything else), meaning you let Claude do heavy hands-on investigation, query-running, and validation rather than just talking through theory. You favor verification over assumption: in the migration-volume session you <strong>insisted on a real, end-to-end number</strong> when Claude offered ballpark figures and missed the separate attachments bucket, and you routinely <strong>pause to demand more verification before allowing any destructive command</strong>.</p>
+<p>A defining trait is that you <strong>guard against Claude overstepping, especially around irreversible git actions</strong>. Twice Claude pushed branches without being asked, and both times you immediately demanded deletion and a redo — you want changes staged on your individual branch, not silently propagated to remote or master. This shows up as the most common friction (4 misunderstood requests, 2 rejected actions): you don&apos;t tolerate Claude quietly expanding scope, and you&apos;ll interrupt mid-session to correct course, as when you redirected Claude away from the agent-user thread side toward bot-only classification from copilot_messages. These corrections are surgical rather than frustrated — once realigned, sessions tend to land (3 fully achieved, 3 mostly).</p>
+<p>You tend to let Claude run on substantial tasks but stay actively engaged at decision points, which produces long, dense sessions. The standout dysfunction in your data is <strong>token-limit failures</strong> — two entire sessions collapsed into repeated &apos;500 output token maximum&apos; API errors, suggesting your environment or task complexity pushes against output constraints in ways that wholly block progress. When the tooling cooperates, though, you extract thorough, validated outcomes; when it doesn&apos;t, you get nothing usable.</p>
+      <div class="key-insight"><strong>Key pattern:</strong> You delegate hands-on UAT investigation broadly but interrupt firmly to verify destructive actions and rein in Claude whenever it oversteps scope or pushes changes without permission.</div>
+    </div>
+    
+
+    <!-- Response Time Distribution -->
+    <div class="chart-card" style="margin: 24px 0;">
+      <div class="chart-title">User Response Time Distribution</div>
+      <div class="bar-row">
+        <div class="bar-label">2-10s</div>
+        <div class="bar-track"><div class="bar-fill" style="width:10.416666666666668%;background:#6366f1"></div></div>
+        <div class="bar-value">10</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">10-30s</div>
+        <div class="bar-track"><div class="bar-fill" style="width:38.54166666666667%;background:#6366f1"></div></div>
+        <div class="bar-value">37</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">30s-1m</div>
+        <div class="bar-track"><div class="bar-fill" style="width:39.58333333333333%;background:#6366f1"></div></div>
+        <div class="bar-value">38</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">1-2m</div>
+        <div class="bar-track"><div class="bar-fill" style="width:31.25%;background:#6366f1"></div></div>
+        <div class="bar-value">30</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">2-5m</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#6366f1"></div></div>
+        <div class="bar-value">96</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">5-15m</div>
+        <div class="bar-track"><div class="bar-fill" style="width:35.41666666666667%;background:#6366f1"></div></div>
+        <div class="bar-value">34</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">>15m</div>
+        <div class="bar-track"><div class="bar-fill" style="width:20.833333333333336%;background:#6366f1"></div></div>
+        <div class="bar-value">20</div>
+      </div>
+      <div style="font-size: 12px; color: #64748b; margin-top: 8px;">
+        Median: 158.1s &bull; Average: 337.4s
+      </div>
+    </div>
+
+    <!-- Multi-clauding Section (matching Python reference) -->
+    <div class="chart-card" style="margin: 24px 0;">
+      <div class="chart-title">Multi-Clauding (Parallel Sessions)</div>
+      
+        <div style="display: flex; gap: 24px; margin: 12px 0;">
+          <div style="text-align: center;">
+            <div style="font-size: 24px; font-weight: 700; color: #7c3aed;">3</div>
+            <div style="font-size: 11px; color: #64748b; text-transform: uppercase;">Overlap Events</div>
+          </div>
+          <div style="text-align: center;">
+            <div style="font-size: 24px; font-weight: 700; color: #7c3aed;">4</div>
+            <div style="font-size: 11px; color: #64748b; text-transform: uppercase;">Sessions Involved</div>
+          </div>
+          <div style="text-align: center;">
+            <div style="font-size: 24px; font-weight: 700; color: #7c3aed;">10%</div>
+            <div style="font-size: 11px; color: #64748b; text-transform: uppercase;">Of Messages</div>
+          </div>
+        </div>
+        <p style="font-size: 13px; color: #475569; margin-top: 12px;">
+          You run multiple Claude Code sessions simultaneously. Multi-clauding is detected when sessions
+          overlap in time, suggesting parallel workflows.
+        </p>
+      
+    </div>
+
+    <!-- Time of Day & Tool Errors -->
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title" style="display: flex; align-items: center; gap: 12px;">
+          User Messages by Time of Day
+          <select id="timezone-select" style="font-size: 12px; padding: 4px 8px; border-radius: 4px; border: 1px solid #e2e8f0;">
+            <option value="0">PT (UTC-8)</option>
+            <option value="3">ET (UTC-5)</option>
+            <option value="8">London (UTC)</option>
+            <option value="9">CET (UTC+1)</option>
+            <option value="17">Tokyo (UTC+9)</option>
+            <option value="custom">Custom offset...</option>
+          </select>
+          <input type="number" id="custom-offset" placeholder="UTC offset" style="display: none; width: 80px; font-size: 12px; padding: 4px; border-radius: 4px; border: 1px solid #e2e8f0;">
+        </div>
+        <div id="hour-histogram">
+      <div class="bar-row">
+        <div class="bar-label">Morning (6-12)</div>
+        <div class="bar-track"><div class="bar-fill" style="width:8.379888268156424%;background:#8b5cf6"></div></div>
+        <div class="bar-value">15</div>
+      </div>
+
+      <div class="bar-row">
+        <div class="bar-label">Afternoon (12-18)</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#8b5cf6"></div></div>
+        <div class="bar-value">179</div>
+      </div>
+
+      <div class="bar-row">
+        <div class="bar-label">Evening (18-24)</div>
+        <div class="bar-track"><div class="bar-fill" style="width:53.072625698324025%;background:#8b5cf6"></div></div>
+        <div class="bar-value">95</div>
+      </div>
+
+      <div class="bar-row">
+        <div class="bar-label">Night (0-6)</div>
+        <div class="bar-track"><div class="bar-fill" style="width:10.05586592178771%;background:#8b5cf6"></div></div>
+        <div class="bar-value">18</div>
+      </div></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Tool Errors Encountered</div>
+        <div class="bar-row">
+        <div class="bar-label">Other</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#dc2626"></div></div>
+        <div class="bar-value">47</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Command Failed</div>
+        <div class="bar-track"><div class="bar-fill" style="width:55.319148936170215%;background:#dc2626"></div></div>
+        <div class="bar-value">26</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">User Rejected</div>
+        <div class="bar-track"><div class="bar-fill" style="width:10.638297872340425%;background:#dc2626"></div></div>
+        <div class="bar-value">5</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">File Changed</div>
+        <div class="bar-track"><div class="bar-fill" style="width:6.382978723404255%;background:#dc2626"></div></div>
+        <div class="bar-value">3</div>
+      </div>
+      </div>
+    </div>
+
+    
+    <h2 id="section-wins">Impressive Things You Did</h2>
+    <p class="section-intro">Over six sessions you&apos;ve leaned on Claude for data classification systems, migration analysis, and careful git workflows in Python and Java codebases.</p>
+    <div class="big-wins">
+      
+        <div class="big-win">
+          <div class="big-win-title">End-to-end summary pipeline validation</div>
+          <div class="big-win-desc">You drove a full audit of the bot-summary pipeline against live conversations, tracing missing summaries to twin-row and async-race edge cases and confirming a clean fix. You held the work to a 13/13 audit pass and documented the API endpoints and polling contracts, turning an ad-hoc investigation into a well-documented, verifiable service.</div>
+        </div>
+      
+        <div class="big-win">
+          <div class="big-win-title">Building a validated intent classification system</div>
+          <div class="big-win-desc">You designed an 8-intent ledger classification system and held it to a high bar, validating against real UCCs and requiring it to pass 68 ledger plus 105 regression tests. You also had test code stripped out and the result ported cleanly to two branches for UAT, showing strong end-to-end ownership of feature delivery.</div>
+        </div>
+      
+        <div class="big-win">
+          <div class="big-win-title">Demanding precise, end-to-end numbers</div>
+          <div class="big-win-desc">When asked for migration data volumes, you rejected ballpark figures and pushed for exact totals, which surfaced a missed attachments bucket. Your insistence yielded precise counts (4,000,222 attachment objects at ~2.93 TiB and 6.9M freshworks objects), demonstrating how your skepticism produces trustworthy data.</div>
+        </div>
+      
+    </div>
+    
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">What Helped Most (Claude's Capabilities)</div>
+        <div class="bar-row">
+        <div class="bar-label">Correct Code Edits</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#16a34a"></div></div>
+        <div class="bar-value">2</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Good Debugging</div>
+        <div class="bar-track"><div class="bar-fill" style="width:50%;background:#16a34a"></div></div>
+        <div class="bar-value">1</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Good Explanations</div>
+        <div class="bar-track"><div class="bar-fill" style="width:50%;background:#16a34a"></div></div>
+        <div class="bar-value">1</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Multi-file Changes</div>
+        <div class="bar-track"><div class="bar-fill" style="width:50%;background:#16a34a"></div></div>
+        <div class="bar-value">1</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Fast/Accurate Search</div>
+        <div class="bar-track"><div class="bar-fill" style="width:50%;background:#16a34a"></div></div>
+        <div class="bar-value">1</div>
+      </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Outcomes</div>
+        <div class="bar-row">
+        <div class="bar-label">Mostly Achieved</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#8b5cf6"></div></div>
+        <div class="bar-value">3</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Fully Achieved</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#8b5cf6"></div></div>
+        <div class="bar-value">3</div>
+      </div>
+      </div>
+    </div>
+
+    
+    <h2 id="section-friction">Where Things Go Wrong</h2>
+    <p class="section-intro">Your friction centers on Claude overstepping into unrequested actions, misreading the scope of your requests, and producing responses that hit output limits.</p>
+    <div class="friction-categories">
+      
+        <div class="friction-category">
+          <div class="friction-title">Unauthorized or premature Git actions</div>
+          <div class="friction-desc">Claude took irreversible or high-risk actions before you approved them, forcing you to pause and demand corrections. Adding explicit guardrails like &apos;do not push&apos; or &apos;confirm before destructive commands&apos; up front would prevent these rework loops.</div>
+          <ul class="friction-examples"><li>Claude pushed a Liquibase branch to remote without being asked, so you had to demand it be deleted and recreated.</li><li>Claude removed a git worktree prematurely, which deleted the working directory and forced a recovery.</li></ul>
+        </div>
+      
+        <div class="friction-category">
+          <div class="friction-title">Misreading the scope of your requests</div>
+          <div class="friction-desc">Claude repeatedly assumed a broader or different target than what you intended, costing you correction cycles. Stating the exact source, branch, or boundary in your first message would reduce these misunderstandings.</div>
+          <ul class="friction-examples"><li>Claude initially analyzed the agent-user thread side when you only wanted bot message classification from copilot_messages, requiring a mid-session correction.</li><li>Claude gave ballpark data volumes and missed the separate attachments bucket until you insisted on a real end-to-end number.</li></ul>
+        </div>
+      
+        <div class="friction-category">
+          <div class="friction-title">Output token limits breaking sessions</div>
+          <div class="friction-desc">Multiple sessions were rendered unusable because Claude&apos;s responses exceeded the 500 output token maximum, producing only API errors. Breaking large requests into smaller chunks or asking for summaries first could keep these sessions productive.</div>
+          <ul class="friction-examples"><li>Two full sessions contained only repeated token-limit API errors, leaving no recoverable conversation or outcome.</li><li>Responses that ran over the 500-token cap returned errors instead of the answers you needed, wasting the session entirely.</li></ul>
+        </div>
+      
+    </div>
+    
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Primary Friction Types</div>
+        <div class="bar-row">
+        <div class="bar-label">Misunderstood Request</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#dc2626"></div></div>
+        <div class="bar-value">4</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">User Rejected Action</div>
+        <div class="bar-track"><div class="bar-fill" style="width:50%;background:#dc2626"></div></div>
+        <div class="bar-value">2</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Wrong Approach</div>
+        <div class="bar-track"><div class="bar-fill" style="width:25%;background:#dc2626"></div></div>
+        <div class="bar-value">1</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Buggy Code</div>
+        <div class="bar-track"><div class="bar-fill" style="width:25%;background:#dc2626"></div></div>
+        <div class="bar-value">1</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Excessive Changes</div>
+        <div class="bar-track"><div class="bar-fill" style="width:25%;background:#dc2626"></div></div>
+        <div class="bar-value">1</div>
+      </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Inferred Satisfaction (model-estimated)</div>
+        <div class="bar-row">
+        <div class="bar-label">Dissatisfied</div>
+        <div class="bar-track"><div class="bar-fill" style="width:21.428571428571427%;background:#eab308"></div></div>
+        <div class="bar-value">3</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Likely Satisfied</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#eab308"></div></div>
+        <div class="bar-value">14</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Satisfied</div>
+        <div class="bar-track"><div class="bar-fill" style="width:7.142857142857142%;background:#eab308"></div></div>
+        <div class="bar-value">1</div>
+      </div>
+      </div>
+    </div>
+
+    
+    
+    <h2 id="section-features">Existing CC Features to Try</h2>
+    <div class="claude-md-section">
+      <h3>Suggested CLAUDE.md Additions</h3>
+      <p style="font-size: 12px; color: #64748b; margin-bottom: 12px;">Just copy this into Claude Code to add it to your CLAUDE.md.</p>
+      <div class="claude-md-actions">
+        <button class="copy-all-btn" onclick="copyAllCheckedClaudeMd()">Copy All Checked</button>
+      </div>
+      
+        <div class="claude-md-item">
+          <input type="checkbox" id="cmd-0" class="cmd-checkbox" checked data-text="Add under a ## Git Workflow section\n\nNever push branches to remote or run destructive git operations (push, force-push, branch deletion) without explicit user confirmation. Create and stage locally only.">
+          <label for="cmd-0">
+            <code class="cmd-code">Never push branches to remote or run destructive git operations (push, force-push, branch deletion) without explicit user confirmation. Create and stage locally only.</code>
+            <button class="copy-btn" onclick="copyCmdItem(0)">Copy</button>
+          </label>
+          <div class="cmd-why">Claude pushed a Liquibase branch unprompted and the user had to demand a delete-and-redo, while another session had auto-push concerns.</div>
+        </div>
+      
+        <div class="claude-md-item">
+          <input type="checkbox" id="cmd-1" class="cmd-checkbox" checked data-text="Add under a ## Environment Safety section\n\nTreat any operation on UAT or shared environments (schema changes, data fixes, credential handling) as requiring explicit confirmation and prior verification before execution.">
+          <label for="cmd-1">
+            <code class="cmd-code">Treat any operation on UAT or shared environments (schema changes, data fixes, credential handling) as requiring explicit confirmation and prior verification before execution.</code>
+            <button class="copy-btn" onclick="copyCmdItem(1)">Copy</button>
+          </label>
+          <div class="cmd-why">UAT-adjacent sessions repeatedly required pausing for verification before risky commands, showing this guardrail matters across shared-environment work.</div>
+        </div>
+      
+        <div class="claude-md-item">
+          <input type="checkbox" id="cmd-2" class="cmd-checkbox" checked data-text="Add under a ## Data Analysis section\n\nWhen asked for data volumes or totals, always provide exact end-to-end numbers (including separate buckets/attachments), not ballpark figures.">
+          <label for="cmd-2">
+            <code class="cmd-code">When asked for data volumes or totals, always provide exact end-to-end numbers (including separate buckets/attachments), not ballpark figures.</code>
+            <button class="copy-btn" onclick="copyCmdItem(2)">Copy</button>
+          </label>
+          <div class="cmd-why">In two data-analysis sessions Claude initially gave estimates and missed a separate attachments bucket until the user insisted on real numbers.</div>
+        </div>
+      
+        <div class="claude-md-item">
+          <input type="checkbox" id="cmd-3" class="cmd-checkbox" checked data-text="Add under the ## Git Workflow section\n\nConfirm the exact target branch (individual feature branch vs master) before making or referencing changes.">
+          <label for="cmd-3">
+            <code class="cmd-code">Confirm the exact target branch (individual feature branch vs master) before making or referencing changes.</code>
+            <button class="copy-btn" onclick="copyCmdItem(3)">Copy</button>
+          </label>
+          <div class="cmd-why">The user repeatedly had to clarify why Claude referenced &apos;master&apos; when work belonged on their individual branch.</div>
+        </div>
+      
+    </div>
+    
+    
+    <p style="font-size: 13px; color: #64748b; margin-bottom: 12px;">Just copy this into Claude Code and it'll set it up for you.</p>
+    <div class="features-section">
+      
+        <div class="feature-card">
+          <div class="feature-title">Custom Skills</div>
+          <div class="feature-oneliner">Reusable single-command workflows defined as markdown.</div>
+          <div class="feature-why"><strong>Why for you:</strong> You repeatedly run branch setup, test, clean test code, and port-to-branches workflows (e.g. the 8-intent ledger task); a /ship skill would standardize this and avoid accidental pushes.</div>
+          
+          <div class="feature-examples">
+            <div class="feature-example">
+              <div class="example-code-row">
+                <code class="example-code">Create .claude/skills/ship/SKILL.md:
+# Ship
+1. Run full test suite (ledger + regression)
+2. Remove any test-only scaffolding
+3. Stage changes on the CURRENT feature branch only
+4. STOP before any git push — ask user to confirm</code>
+                <button class="copy-btn" onclick="copyText(this)">Copy</button>
+              </div>
+            </div>
+          </div>
+          
+        </div>
+      
+        <div class="feature-card">
+          <div class="feature-title">Hooks</div>
+          <div class="feature-oneliner">Shell commands that auto-run at lifecycle events.</div>
+          <div class="feature-why"><strong>Why for you:</strong> A PreToolUse hook on Bash can block unconfirmed git push and other destructive commands, preventing the overstep friction seen twice.</div>
+          
+          <div class="feature-examples">
+            <div class="feature-example">
+              <div class="example-code-row">
+                <code class="example-code">// .claude/settings.json
+{
+  &quot;hooks&quot;: {
+    &quot;PreToolUse&quot;: [{
+      &quot;matcher&quot;: &quot;Bash&quot;,
+      &quot;command&quot;: &quot;echo \&quot;$TOOL_INPUT\&quot; | grep -Eq &apos;git push|DROP &apos; &amp;&amp; echo &apos;BLOCKED: needs confirmation&apos; &amp;&amp; exit 1 || exit 0&quot;
+    }]
+  }
+}</code>
+                <button class="copy-btn" onclick="copyText(this)">Copy</button>
+              </div>
+            </div>
+          </div>
+          
+        </div>
+      
+        <div class="feature-card">
+          <div class="feature-title">MCP Servers</div>
+          <div class="feature-oneliner">Connect Claude directly to databases and APIs.</div>
+          <div class="feature-why"><strong>Why for you:</strong> Much of your work is UAT DB queries, schema investigation, and counting objects/buckets; a read-only DB MCP server gives accurate counts without shelling through Bash 654 times.</div>
+          
+          <div class="feature-examples">
+            <div class="feature-example">
+              <div class="example-code-row">
+                <code class="example-code">claude mcp add uat-db -- npx -y @modelcontextprotocol/server-postgres &quot;postgresql://readonly@host/db&quot;</code>
+                <button class="copy-btn" onclick="copyText(this)">Copy</button>
+              </div>
+            </div>
+          </div>
+          
+        </div>
+      
+    </div>
+    
+    
+    <h2 id="section-patterns">New Ways to Use Claude Code</h2>
+    <p style="font-size: 13px; color: #64748b; margin-bottom: 12px;">Just copy this into Claude Code and it'll walk you through it.</p>
+    <div class="patterns-section">
+      
+        <div class="pattern-card">
+          <div class="pattern-title">Break large outputs into chunks</div>
+          <div class="pattern-summary">Two full sessions failed entirely due to exceeding the 500-token output limit.</div>
+          <div class="pattern-detail">Repeated API token-limit errors made two sessions unusable. When generating large reports, schemas, or analyses, instruct Claude to write to a file or paginate output instead of dumping everything inline. This avoids the output cap and keeps results recoverable.</div>
+          
+          <div class="copyable-prompt-section">
+            <div class="prompt-label">Paste into Claude Code:</div>
+            <div class="copyable-prompt-row">
+              <code class="copyable-prompt">Write the full analysis to a markdown file in the repo rather than printing it all in chat; then give me a short summary and the file path.</code>
+              <button class="copy-btn" onclick="copyText(this)">Copy</button>
+            </div>
+          </div>
+          
+        </div>
+      
+        <div class="pattern-card">
+          <div class="pattern-title">Scope data tasks before computing</div>
+          <div class="pattern-summary">Clarify the exact data domain up front to avoid mid-session corrections.</div>
+          <div class="pattern-detail">In two sessions Claude initially worked the wrong side — agent-user threads instead of bot copilot_messages, and ballpark figures instead of exact totals including attachments. Asking Claude to restate the precise data source and required precision before running queries would prevent rework.</div>
+          
+          <div class="copyable-prompt-section">
+            <div class="prompt-label">Paste into Claude Code:</div>
+            <div class="copyable-prompt-row">
+              <code class="copyable-prompt">Before querying, list exactly which tables/buckets you&apos;ll read and what precision you&apos;ll report, then wait for my confirmation.</code>
+              <button class="copy-btn" onclick="copyText(this)">Copy</button>
+            </div>
+          </div>
+          
+        </div>
+      
+        <div class="pattern-card">
+          <div class="pattern-title">Confirm git state before acting</div>
+          <div class="pattern-summary">Make Claude state the current branch and intended git actions before executing.</div>
+          <div class="pattern-detail">Branch confusion, unexpected reopen code, an accidental push, and a worktree removal that deleted the working directory all caused friction. A habit of describing the git plan first would catch these before damage occurs.</div>
+          
+          <div class="copyable-prompt-section">
+            <div class="prompt-label">Paste into Claude Code:</div>
+            <div class="copyable-prompt-row">
+              <code class="copyable-prompt">Show me the current branch, the planned git commands, and what each will change — do not execute anything until I approve.</code>
+              <button class="copy-btn" onclick="copyText(this)">Copy</button>
+            </div>
+          </div>
+          
+        </div>
+      
+    </div>
+    
+    
+
+    
+    <h2 id="section-horizon">On the Horizon</h2>
+    <p class="section-intro">AI-assisted development is shifting from line-by-line edits toward autonomous, verification-driven workflows where agents validate UAT deployments, build tested classification pipelines, and operate against real data with human guardrails.</p>
+    <div class="horizon-section">
+      
+        <div class="horizon-card">
+          <div class="horizon-title">Autonomous UAT Deployment Verification</div>
+          <div class="horizon-possible">Claude could continuously verify your UAT deployments end-to-end: after each release, an agent walks the critical flows (handover events, summary generation, archival), compares live behavior against expected contracts, and traces any divergence back to the offending commit or config. Instead of discovering a regression days later through a bug report, a parallel diagnostic agent validates the deployment against live telemetry and presents a fix-or-rollback plan that only executes after explicit human approval. This turns ad-hoc post-deploy spot checks into a guarded, repeatable verification playbook.</div>
+          <div class="horizon-tip"><strong>Getting started:</strong> Use Bash with read-only DB query tooling plus ScheduleWakeup to poll UAT health on an interval, and gate any rollback or write command behind an explicit confirmation step.</div>
+          <div class="pattern-prompt"><div class="prompt-label">Paste into Claude Code:</div><code>Act as an autonomous UAT deployment verifier. After each deploy, walk the critical flows end-to-end: produce a test handover event, confirm the cycle summary is generated and stored, and validate the API contracts against the documented endpoints. When you detect a divergence, trace it to the root cause (recent commits, config changes, replica lag), rank the top 3 likely causes against live telemetry, and write a verification report to uat-verify.md. Do NOT run any rollback or write command until I explicitly approve the specific action. Redact any credentials you encounter in logs.</code><button class="copy-btn" onclick="copyText(this)">Copy</button></div>
+        </div>
+      
+        <div class="horizon-card">
+          <div class="horizon-title">Test-Driven Multi-Branch Classification Pipelines</div>
+          <div class="horizon-possible">Claude could own the full lifecycle of building intent/ledger classification systems: implement against real production samples, iterate until both unit and regression suites pass, strip all test scaffolding, and port the validated result to multiple UAT branches automatically. A test-iterating agent loop would keep refining the classifier until your 68 ledger + 105 regression tests are green, with zero manual babysitting. You define the intents and the acceptance tests; Claude converges on a passing implementation across branches.</div>
+          <div class="horizon-tip"><strong>Getting started:</strong> Combine Write/Edit with Bash test runners in a loop, and use TaskCreate/TaskUpdate to track per-branch porting; require explicit instruction before any git push.</div>
+          <div class="pattern-prompt"><div class="prompt-label">Paste into Claude Code:</div><code>Build an N-intent classification system from this spec. Validate it against the real production samples in ./samples, then iterate: run the ledger and regression test suites, read failures, fix, and repeat until all tests pass. Once green, remove all test-only and debug code, then port the validated implementation to the uat-branch-a and uat-branch-b branches. Create a task per branch and update status as you go. Commit locally but do NOT push to remote without my explicit confirmation.</code><button class="copy-btn" onclick="copyText(this)">Copy</button></div>
+        </div>
+      
+        <div class="horizon-card">
+          <div class="horizon-title">Self-Constraining Long-Running Agent Sessions</div>
+          <div class="horizon-possible">Claude could run extended autonomous sessions (data audits, migrations, large analyses) while proactively managing its own output budget so it never silently fails on token limits. Instead of dying on &apos;500 output token maximum&apos; errors, the agent would chunk work, stream partial results to files, and checkpoint progress so a multi-hour job survives interruptions and resumes cleanly. This unlocks reliable overnight workflows like full data-volume audits across buckets and migration ticket reconciliation.</div>
+          <div class="horizon-tip"><strong>Getting started:</strong> Use Write to stream incremental results to disk and TaskUpdate for checkpointing, and instruct Claude to summarize concisely and offload detail to files rather than emitting huge inline responses.</div>
+          <div class="pattern-prompt"><div class="prompt-label">Paste into Claude Code:</div><code>Perform a complete end-to-end data volume audit across all storage buckets and the migration source. Find the earliest migration ticket and compute exact object counts and total size for every bucket including attachments — do not give ballpark numbers. To avoid output limit errors: write all detailed findings incrementally to audit-results.md as you go, keep your chat replies under a few sentences, and checkpoint your progress with a task list so the job can resume if interrupted. Report only a short final summary in chat with totals.</code><button class="copy-btn" onclick="copyText(this)">Copy</button></div>
+        </div>
+      
+    </div>
+    
+
+    
+    <div class="fun-ending">
+      <div class="fun-headline">"Claude played detective and discovered that two missing bot summaries were being hidden by database *twin rows* — a re-handover had created identical twins that fooled the tiebreaker into picking the stale one."</div>
+      <div class="fun-detail">During a UAT audit of the bot-summary pipeline, Claude traced missing cycle summaries to twin rows created by re-handovers plus an async race condition, then fixed the tiebreaker and brought the audit to a clean 13/13 pass.</div>
+    </div>
+    
+
+    
+  </div>
+  <script>
+    function toggleCollapsible(header) {
+      header.classList.toggle('open');
+      const content = header.nextElementSibling;
+      content.classList.toggle('open');
+    }
+    function copyText(btn) {
+      const code = btn.previousElementSibling;
+      navigator.clipboard.writeText(code.textContent).then(() => {
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
+      });
+    }
+    function copyCmdItem(idx) {
+      const checkbox = document.getElementById('cmd-' + idx);
+      if (checkbox) {
+        const text = checkbox.dataset.text;
+        navigator.clipboard.writeText(text).then(() => {
+          const btn = checkbox.nextElementSibling.querySelector('.copy-btn');
+          if (btn) { btn.textContent = 'Copied!'; setTimeout(() => { btn.textContent = 'Copy'; }, 2000); }
+        });
+      }
+    }
+    function copyAllCheckedClaudeMd() {
+      const checkboxes = document.querySelectorAll('.cmd-checkbox:checked');
+      const texts = [];
+      checkboxes.forEach(cb => {
+        if (cb.dataset.text) { texts.push(cb.dataset.text); }
+      });
+      const combined = texts.join('\n');
+      const btn = document.querySelector('.copy-all-btn');
+      if (btn) {
+        navigator.clipboard.writeText(combined).then(() => {
+          btn.textContent = 'Copied ' + texts.length + ' items!';
+          btn.classList.add('copied');
+          setTimeout(() => { btn.textContent = 'Copy All Checked'; btn.classList.remove('copied'); }, 2000);
+        });
+      }
+    }
+    // Timezone selector for time of day chart (data is from our own analytics, not user input)
+    const rawHourCounts = {"0":18,"10":1,"11":14,"12":46,"13":19,"14":33,"15":34,"16":18,"17":29,"18":36,"19":13,"21":1,"22":26,"23":19};
+    function updateHourHistogram(offsetFromPT) {
+      const periods = [
+        { label: "Morning (6-12)", range: [6,7,8,9,10,11] },
+        { label: "Afternoon (12-18)", range: [12,13,14,15,16,17] },
+        { label: "Evening (18-24)", range: [18,19,20,21,22,23] },
+        { label: "Night (0-6)", range: [0,1,2,3,4,5] }
+      ];
+      const adjustedCounts = {};
+      for (const [hour, count] of Object.entries(rawHourCounts)) {
+        const newHour = (parseInt(hour) + offsetFromPT + 24) % 24;
+        adjustedCounts[newHour] = (adjustedCounts[newHour] || 0) + count;
+      }
+      const periodCounts = periods.map(p => ({
+        label: p.label,
+        count: p.range.reduce((sum, h) => sum + (adjustedCounts[h] || 0), 0)
+      }));
+      const maxCount = Math.max(...periodCounts.map(p => p.count)) || 1;
+      const container = document.getElementById('hour-histogram');
+      container.textContent = '';
+      periodCounts.forEach(p => {
+        const row = document.createElement('div');
+        row.className = 'bar-row';
+        const label = document.createElement('div');
+        label.className = 'bar-label';
+        label.textContent = p.label;
+        const track = document.createElement('div');
+        track.className = 'bar-track';
+        const fill = document.createElement('div');
+        fill.className = 'bar-fill';
+        fill.style.width = (p.count / maxCount) * 100 + '%';
+        fill.style.background = '#8b5cf6';
+        track.appendChild(fill);
+        const value = document.createElement('div');
+        value.className = 'bar-value';
+        value.textContent = p.count;
+        row.appendChild(label);
+        row.appendChild(track);
+        row.appendChild(value);
+        container.appendChild(row);
+      });
+    }
+    document.getElementById('timezone-select').addEventListener('change', function() {
+      const customInput = document.getElementById('custom-offset');
+      if (this.value === 'custom') {
+        customInput.style.display = 'inline-block';
+        customInput.focus();
+      } else {
+        customInput.style.display = 'none';
+        updateHourHistogram(parseInt(this.value));
+      }
+    });
+    document.getElementById('custom-offset').addEventListener('change', function() {
+      const parsed = parseInt(this.value, 10);
+      if (isNaN(parsed)) return;
+      updateHourHistogram(parsed + 8);
+    });
+  </script>
+</body>
+</html>

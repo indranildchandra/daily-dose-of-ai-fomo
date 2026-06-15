@@ -1,50 +1,106 @@
 # Daily Dose of AI FOMO
 
-A minimal AI-news billboard that researches free sources daily, clusters the noise, and ranks it by your own attention. Built and operated entirely with Claude Code's slash command palette, it quietly counts your FOMO.
+[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Status: design stage. This repository currently holds the design and spec. The artifact build follows.
+> **Open to everyone. No login, no setup, no deployment.**
+> Just open the artifact and hit Refresh — it runs entirely in your browser.
+>
+> **[Try it now &rarr; Claude Artifact](https://claude.ai/public/artifacts/9c500a1a-503b-45bc-a791-71f01ea9036a)**
+
+A personalised AI-news board that researches free sources daily, clusters the noise into 12 topic categories, and ranks everything against your own interest profile. Anyone with the link can use it.
+
+[![Board overview](demo/demo-trending-overview.png)](https://claude.ai/public/artifacts/9c500a1a-503b-45bc-a791-71f01ea9036a)
+
+## Demo
+
+The full walkthrough is at [`demo/daily-dose-of-ai-fomo-demo.mov`](demo/daily-dose-of-ai-fomo-demo.mov).
 
 ## The idea
 
-FOMO is not a beginner emotion. It scales with how much you actually build. Instead of doom-scrolling five tabs every morning, this is a billboard that does the scanning for you: it researches the open web each day from free sources, clusters what it finds into logical topics, and ranks it by what matters to you. Each topic shows only its top items, and everything beyond that is compacted away with the count left visible on screen. The cure that quietly tells you how much you are still missing.
+FOMO is not a beginner emotion. It scales with how much you actually build. Instead of doom-scrolling five tabs every morning, this is a board that scans for you: it researches the open web from free sources, clusters what it finds into logical topics, and ranks it by what matters to you — inferred from your Claude Code `/insights` export. One dashboard, tuned to your current workstream, instead of ten newsletters covering topics that stopped being relevant last sprint.
 
 ## How it works
 
-- Discovery is a goal-bounded deep-research sweep across free sources, run until the result is relevant rather than just broad.
-- Items are clustered into up to 10 stable topics plus an always-present Other bucket, with a separate Trending lane for what is hot off the chart today.
-- Ranking is relevance heavy, 0.8 relevance against your interest profile and 0.2 recency, so the board protects your wheelhouse instead of chasing whatever is loudest.
-- The interest profile is inferred from a Claude Code `/insights` export you upload, and it evolves with decay as you upload again, so the board tracks your attention over time.
-- The interface is a Flighty-inspired board. Every topic group is visible on one screen, and tapping a group opens its links as large tappable rows that redirect to the source.
-- A manual refresh runs one full discover, cluster, rank, persist cycle. State persists between refreshes, so only genuinely new items are flagged.
-- Per-topic compaction triggers at 100 accumulated items and prunes back to the top 10, with a lifetime-growing compacted counter on each topic.
+- **Discovery** runs sequentially across three category groups (4 topics each), with 800ms between calls to avoid rate-limit bursts. Each group gets a web-search-enabled Claude call that sweeps the open web, GitHub trending, Reddit (r/LocalLLaMA, r/MachineLearning), Hacker News, and arXiv. Each call is retried once on failure; partial results are kept even if a group fails.
+- **12 topic categories:** Frontier Models & Releases, Agents & Orchestration, Dev Tools & Coding, RAG & Memory, Open Source & Local, Research & Papers, Infrastructure & Inference, Evaluation & Observability, Multimodal, Policy/Safety/Governance, Products/Funding/Business, and Other.
+- **Ranking** is 0.8 relevance + 0.2 recency, with recency on a 36-hour half-life decay so recent noise does not bury important items.
+- **Trending strips** surface the highest-velocity items for Web and GitHub separately.
+- **TL;DR** is generated after each refresh — four to six plain sentences a busy engineer can scan in under 60 seconds.
+- **Compaction** keeps the top 20 items live per category. Overflow moves into a collapsible archive folder and is never deleted.
+- **Persistence** uses the artifact's `window.storage` API so board state survives page reloads. Schema versioning means category renames do not lose existing items.
 
-## Built and run with Claude Code
+The TL;DR and trending strips are the first thing you see — built for scanning, not reading:
 
-The build and the daily operation both use the standard Claude Code slash command palette: deep-research paired with goal for discovery, init, verify, loop, and debug through the build loop, simplify, code-review, and security-review to ship, and usage and insights for cost and tuning. None of these are custom and none are a paid add-on. They ship with Claude Code and are included in the plan. You spend tokens, not commands.
+![TL;DR and trending strips](demo/demo-todays-summary.png)
 
-## Honest constraints
+Tap any category card to open its full timeline with read/unread tracking:
 
-- Free sources only: web search, GitHub trending, Reddit public JSON, Hacker News, and arXiv.
-- X is via web search only, never a firehose, since the X API is paywalled.
-- The board runs when you open it, not on a cron. The daily cadence is operated from Claude Code, not faked inside the artifact.
-- Every refresh costs tokens, since it fires search, clustering, and ranking.
+![Category detail view](demo/demo-detailed-board-view.png)
 
-## Privacy
+## Personalisation
 
-The interest profile is personal and reveals what you actually work on, so it is never committed. You feed the board by uploading your Claude Code `/insights` export into it. The artifact infers the profile, merges it with what it already knows using a decaying weight per theme, and generates `interest-profile.local.md`, which you can download to keep. Upload a fresh export whenever you want the profile to re-learn, and it evolves rather than resetting. `interest-profile.template.md` documents the format only. The generated profile, the raw `/insights` exports, local board state, and any telemetry exports are all gitignored.
+Hit **Personalise** and upload your Claude Code `/insights` HTML export. The artifact strips the HTML to plain text, passes it to Claude, and infers a profile of themes, technologies, entities, and areas to suppress. This profile is merged into whatever the board already knows using EMA decay (α = 0.4, floor = 0.1), so repeated uploads evolve the profile rather than resetting it. The profile shapes relevance scores on the next refresh and is stored locally in the artifact — it is never sent anywhere else.
 
-## Layout
+![Interest profile modal](demo/demo-what-i-track-example.png)
 
-- `README.md`: this file.
-- `DESIGN.md`: the full design and spec.
-- `interest-profile.template.md`: the interest-profile format with generic placeholders.
-- `.gitignore`: keeps the real profile, local state, and telemetry out of the repo.
-- `LICENSE`: MIT.
+```text
+┌─────────────────────────────────────────────────────────────────┐
+│  Claude Code (your terminal)                                    │
+│                                                                 │
+│  1. Open a Claude Code session in any project directory         │
+│     $ claude                                                    │
+│                                                                 │
+│  2. Run /insights to generate your session profile              │
+│     > /insights                                                 │
+│       Claude analyses your recent sessions and produces         │
+│       a report of what you have been working on.                │
+│                                                                 │
+│  3. Export the output as an HTML file                           │
+│       Save / Export → insights-export.html                      │
+│                                                                 │
+└────────────────────────┬────────────────────────────────────────┘
+                         │  insights-export.html
+                         ▼
+┌──────────────────────────────────────────────────────────────────────┐
+│  Daily Dose of AI FOMO artifact (claude.ai)                          │
+│                                                                      │
+│  4. Click  [ Personalise ]                                           │
+│       > Upload insights-export.html                                  │
+│           Claude infers your interest themes, stack, and entities    │
+│           and merges them into your stored profile (EMA decay).      │
+│           A diff modal shows what rose, decayed, dropped, or was     │
+│           added compared to the previous profile.                    │
+│                                                                      │
+│  5. Click  [ Refresh ]                                               │
+│       Discovery runs against your profile — relevance is now         │
+│       scored against what you actually work on, not a generic        │
+│       senior-engineer persona.                                       │
+│       TL;DR and trending strips update to match.                     │
+│                                                                      │
+│  6. Repeat whenever your focus shifts                                │
+│       Each upload evolves the profile rather than resetting it.      │
+└──────────────────────────────────────────────────────────────────────┘
+```
 
-## Design doc
+## Prompts
 
-The complete design, including the data model, clustering and compaction rules, the Flighty-inspired UI, the full mapping of all 24 slash commands, and the quality signals, lives in DESIGN.md
+The three model prompts used by the artifact are documented in [`prompts/`](prompts/):
+
+| File | Used for |
+| ------ | ---------- |
+| [`prompts/discovery.md`](prompts/discovery.md) | News discovery — sent 3× sequentially with web search enabled |
+| [`prompts/profile-inference.md`](prompts/profile-inference.md) | Inferring your interest profile from a `/insights` export |
+| [`prompts/tldr.md`](prompts/tldr.md) | Generating the TL;DR after each refresh |
+
+## Architecture
+
+Everything lives in `daily-dose-of-ai-fomo.html` — roughly 1,100 lines of vanilla JS and CSS, no external dependencies beyond Google Fonts.
+
+- **`Core` module** is pure and browser-free: scoring, deduplication, URL canonicalization and djb2 hashing for dedup, profile merging with EMA decay, topic routing with alias resolution and fuzzy token overlap, and schema migration. Isolatable for headless tests.
+- **App shell** handles model calls, state, rendering, and persistence against the artifact runtime.
+- `safeUrl()` strips any non-http(s) URL at ingestion so model-sourced links can never reach the DOM as `javascript:` or `data:` hrefs.
+- Self-hosted mode is supported: set `window.DDF_CONFIG = { apiKey: '...' }` before load and it bills your Anthropic API account instead of the Claude subscription.
 
 ## License
 
-MIT. See LICENSE.
+[MIT](LICENSE).

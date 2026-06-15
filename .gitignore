@@ -25,8 +25,16 @@ dist/
 build/
 *.log
 
+# Claude Code developer config (private workflow tooling, not for contributors)
+CLAUDE.md
+
 # OS and editor cruft
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
+
+# AI Tool State Tracking Files
+docs/
+tasks/
+audit/
